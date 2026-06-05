@@ -84,9 +84,30 @@ def show_report_history():
         print(f"{i}. {report}")
 
 # ==========================================================
-# SHOW LATEST REPORT
+# CHAT REPORT HISTORY
 # ==========================================================
-def show_latest_report():
+def show_chat_report_history():
+
+    reports = sorted(
+        [f for f in os.listdir(CHAT_REPORTS_DIR)
+         if f.endswith(".md")],
+        reverse=True
+    )
+
+    if not reports:
+        print("\nNo chat reports found.")
+        return
+
+    print("\n===== CHAT REPORT HISTORY =====\n")
+
+    for i, report in enumerate(reports, start=1):
+        print(f"{i}. {report}")
+    
+
+# ==========================================================
+# SHOW LATEST ANALYSIS REPORT
+# ==========================================================
+def show_latest_analysis_report():
 
     reports = sorted(
         [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")],
@@ -100,6 +121,32 @@ def show_latest_report():
     latest_file = os.path.join(ANALYSIS_REPORTS_DIR, reports[0])
 
     print("\n===== LATEST REPORT =====\n")
+
+    with open(latest_file, "r", encoding="utf-8") as f:
+        print(f.read())
+
+
+# ==========================================================
+# SHOW LATEST CHAT REPORT
+# ==========================================================
+def show_latest_chat_report():
+
+    reports = sorted(
+        [f for f in os.listdir(CHAT_REPORTS_DIR)
+         if f.endswith(".md")],
+        reverse=True
+    )
+
+    if not reports:
+        print("\nNo chat reports found.")
+        return
+
+    latest_file = os.path.join(
+        CHAT_REPORTS_DIR,
+        reports[0]
+    )
+
+    print("\n===== LATEST CHAT REPORT =====\n")
 
     with open(latest_file, "r", encoding="utf-8") as f:
         print(f.read())
@@ -275,9 +322,11 @@ while True:
 
     print("\n1. General AI Chat")
     print("2. Repository Analysis")
-    print("3. View Report History")
-    print("4. View Latest Report")
-    print("5. Exit")
+    print("3. View Analysis Report History")
+    print("4. View Latest Analysis Report")
+    print("5. View Chat Report History")
+    print("6. View Latest Chat Report")
+    print("7. Exit")
 
     choice = input("\nSelect Option: ").strip()
 
@@ -307,9 +356,17 @@ while True:
 
     elif choice == "4":
 
-        show_latest_report()
+        show_latest_analysis_report()
 
     elif choice == "5":
+
+        show_chat_report_history()
+
+    elif choice == "6":
+
+        show_latest_chat_report()
+
+    elif choice == "7":
 
         print("\nExiting Smart Code Fixer...\n")
         break
