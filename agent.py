@@ -182,7 +182,21 @@ def continue_last_analysis():
         encoding="utf-8"
     ) as f:
 
-        print(f.read())
+        report_content = f.read()
+
+    print(report_content)
+
+    follow_up = input(
+        "\nFollow-up Question: "
+    ).strip()
+
+    if not follow_up:
+
+        print("\nQuestion cannot be empty.")
+        return
+
+    print("\nQuestion captured:")
+    print(follow_up)
 
 # ==========================================================
 # SAVE REPORT
