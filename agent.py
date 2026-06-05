@@ -174,8 +174,6 @@ def continue_last_analysis():
         reports[0]
     )
 
-    print("\n===== LAST ANALYSIS REPORT =====\n")
-
     with open(
         latest_file,
         "r",
@@ -184,18 +182,20 @@ def continue_last_analysis():
 
         latest_report = f.read()
 
-    print(latest_report)
+    print("\nLatest analysis loaded successfully.")
 
-    follow_up = input(
-        "\nFollow-up Question: "
-    ).strip()
+    while True:
 
-    if not follow_up:
+        follow_up = input(
+            "\nFollow-up Question: "
+        ).strip()
 
-        print("\nQuestion cannot be empty.")
-        return
+        if not follow_up:
 
-    prompt = f"""
+            print("\nQuestion cannot be empty.")
+            continue
+
+        prompt = f"""
 You are a senior software engineer continuing a previous repository analysis.
 
 Previous Analysis:
@@ -214,41 +214,63 @@ Requirements:
 5. Answer the follow-up question directly.
 """
 
-    print("\nRunning Gemini...\n")
+        print("\nRunning Gemini...\n")
 
-    try:
+        try:
 
-        result = subprocess.run(
-            [gemini_path],
-            input=prompt,
-            cwd=repo_path,
-            capture_output=True,
-            text=True,
-            timeout=600
-        )
+            result = subprocess.run(
+                [gemini_path],
+                input=prompt,
+                cwd=repo_path,
+                capture_output=True,
+                text=True,
+                timeout=600
+            )
 
-        print("===== RESPONSE =====\n")
+            print("===== RESPONSE =====\n")
 
-        if result.stdout.strip():
-            print(result.stdout)
-        else:
-            print("No response returned.")
+            if result.stdout.strip():
 
-        save_report(
-            follow_up,
-            result.stdout,
-            "analysis",
-            result.stderr
-        )
-        if result.stderr:
+                print(result.stdout)
 
-            print("\n===== LOGS =====\n")
-            print(result.stderr)
+                save_report(
+                    follow_up,
+                    result.stdout,
+                    "analysis"
+                )
 
-    except Exception as e:
+                latest_report += f"""
 
-        print("\n===== EXCEPTION =====\n")
-        print(str(e))
+==================================================
+
+FOLLOW-UP QUESTION:
+{follow_up}
+
+FOLLOW-UP RESPONSE:
+{result.stdout}
+"""
+
+            else:
+
+                print("No response returned.")
+
+            if result.stderr:
+
+                print("\n===== LOGS =====\n")
+                print(result.stderr)
+
+        except Exception as e:
+
+            print("\n===== EXCEPTION =====\n")
+            print(str(e))
+
+        another = input(
+            "\nAnother follow-up? (Y/N): "
+        ).strip().lower()
+
+        if another != "y":
+
+            break
 
 # ==========================================================
 # SAVE REPORT
