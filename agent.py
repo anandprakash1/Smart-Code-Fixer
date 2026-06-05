@@ -156,7 +156,33 @@ def show_latest_chat_report():
 # ==========================================================
 def continue_last_analysis():
 
-    print("\nContinue Last Analysis feature coming in v1.1\n")
+    reports = sorted(
+        [
+            f for f in os.listdir(ANALYSIS_REPORTS_DIR)
+            if f.endswith(".md")
+        ],
+        reverse=True
+    )
+
+    if not reports:
+
+        print("\nNo analysis reports found.")
+        return
+
+    latest_file = os.path.join(
+        ANALYSIS_REPORTS_DIR,
+        reports[0]
+    )
+
+    print("\n===== LAST ANALYSIS REPORT =====\n")
+
+    with open(
+        latest_file,
+        "r",
+        encoding="utf-8"
+    ) as f:
+
+        print(f.read())
 
 # ==========================================================
 # SAVE REPORT
