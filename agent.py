@@ -234,6 +234,17 @@ Requirements:
         else:
             print("No response returned.")
 
+        save_report(
+            follow_up,
+            result.stdout,
+            "analysis",
+            result.stderr
+        )
+        if result.stderr:
+
+            print("\n===== LOGS =====\n")
+            print(result.stderr)
+
     except Exception as e:
 
         print("\n===== EXCEPTION =====\n")
