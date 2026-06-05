@@ -1,0 +1,319 @@
+import subprocess
+import json
+import os
+import shutil
+from datetime import datetime
+
+# ==========================================================
+# TRUST GEMINI WORKSPACE
+# ==========================================================
+os.environ["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
+
+# ==========================================================
+# LOAD CONFIG
+# ==========================================================
+try:
+    with open("config.json", "r", encoding="utf-8") as f:
+        config = json.load(f)
+
+    repo_path = config["repo_path"]
+
+except Exception as e:
+
+    print("\n===== EXCEPTION =====\n")
+    print(str(e))
+
+# ==========================================================
+# FIND GEMINI CLI
+# ==========================================================
+gemini_path = shutil.which("gemini.cmd")
+
+if not gemini_path:
+    gemini_path = shutil.which("gemini")
+
+if not gemini_path:
+    print("\nGemini CLI not found.")
+    exit()
+
+print(f"\nRepository Path: {repo_path}")
+print(f"Gemini Path: {gemini_path}")
+
+# ==========================================================
+# REPORT DIRECTORY
+# ==========================================================
+REPORTS_DIR = "reports"
+
+ANALYSIS_REPORTS_DIR = os.path.join(
+    REPORTS_DIR,
+    "analysis"
+)
+
+CHAT_REPORTS_DIR = os.path.join(
+    REPORTS_DIR,
+    "chat"
+)
+
+os.makedirs(
+    ANALYSIS_REPORTS_DIR,
+    exist_ok=True
+)
+
+os.makedirs(
+    CHAT_REPORTS_DIR,
+    exist_ok=True
+)
+
+# ==========================================================
+# REPORT HISTORY
+# ==========================================================
+def show_report_history():
+
+    reports = sorted(
+        [f for f in os.listdir(ANALYSIS_REPORTS_DIR)
+         if f.endswith(".md")],
+        reverse=True
+    )
+
+    if not reports:
+        print("\nNo reports found.")
+        return
+
+    print("\n===== REPORT HISTORY =====\n")
+
+    for i, report in enumerate(reports, start=1):
+        print(f"{i}. {report}")
+
+# ==========================================================
+# SHOW LATEST REPORT
+# ==========================================================
+def show_latest_report():
+
+    reports = sorted(
+        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")],
+        reverse=True
+    )
+
+    if not reports:
+        print("\nNo reports found.")
+        return
+
+    latest_file = os.path.join(ANALYSIS_REPORTS_DIR, reports[0])
+
+    print("\n===== LATEST REPORT =====\n")
+
+    with open(latest_file, "r", encoding="utf-8") as f:
+        print(f.read())
+
+# ==========================================================
+# SAVE REPORT
+# ==========================================================
+def save_report(
+    task,
+    response,
+    report_type,
+    stderr_text=""
+):
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d_%H-%M-%S"
+    )
+
+    if report_type == "chat":
+
+        report_file = os.path.join(
+            CHAT_REPORTS_DIR,
+            f"Chat_{timestamp}.md"
+        )
+
+    else:
+
+        report_file = os.path.join(
+            ANALYSIS_REPORTS_DIR,
+            f"Analysis_{timestamp}.md"
+        )
+
+    with open(report_file, "w", encoding="utf-8") as f:
+
+        f.write("# Task\n\n")
+        f.write(task)
+
+        f.write("\n\n---\n\n")
+
+        f.write("# Response\n\n")
+        f.write(response)
+
+        if stderr_text:
+
+            f.write("\n\n# Logs\n\n")
+            f.write(stderr_text)
+
+    print(f"\nReport saved: {report_file}")
+
+# ==========================================================
+# GENERAL AI CHAT
+# ==========================================================
+def run_chat(task):
+
+    prompt = f"""
+You are an AI assistant helping answer questions and provide information.
+
+Provide clear, accurate, and direct answers.
+
+Only analyze repositories, source code, or local workspace content when explicitly requested.
+
+Do not assume personal information about the user.
+If personal information is unknown, say that the user has not provided that information.
+
+User Question:
+{task}
+"""
+
+    print("\nRunning Gemini...\n")
+
+    try:
+
+        result = subprocess.run(
+            [gemini_path],
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=600
+        )
+
+        print("===== RESPONSE =====\n")
+
+        if result.stdout.strip():
+            print(result.stdout)
+        else:
+            print("No response returned.")
+
+        save_report(
+            task,
+            result.stdout,
+            "chat",
+            result.stderr
+        )
+
+        if result.stderr:
+
+            print("\n===== LOGS =====\n")
+            print(result.stderr)
+
+    except Exception as e:
+
+        print("\n===== EXCEPTION =====\n")
+        print(str(e))
+
+# ==========================================================
+# REPOSITORY ANALYSIS
+# ==========================================================
+def run_analysis(task):
+
+    prompt = f"""
+You are a senior software engineer analyzing the current repository.
+
+Task:
+{task}
+
+Requirements:
+1. Analyze actual repository files.
+2. Mention relevant files.
+3. Explain execution flow.
+4. Mention classes and functions involved.
+5. Use repository evidence where possible.
+6. Do not make assumptions.
+"""
+
+    print("\nRunning Gemini...\n")
+
+    try:
+
+        result = subprocess.run(
+            [gemini_path],
+            input=prompt,
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            timeout=600
+        )
+
+        print("===== RESPONSE =====\n")
+
+        if result.stdout.strip():
+            print(result.stdout)
+        else:
+            print("No response returned.")
+
+        save_report(
+            task,
+            result.stdout,
+            "analysis",
+            result.stderr
+        )
+
+        if result.stderr:
+
+            print("\n===== LOGS =====\n")
+            print(result.stderr)
+
+    except Exception as e:
+
+        print("\n===== EXCEPTION =====\n")
+        print(str(e))
+
+# ==========================================================
+# MAIN MENU
+# ==========================================================
+while True:
+
+    print("\n===================================")
+    print(" Smart Code Fixer v1.0")
+    print("===================================")
+
+    print("\nRepository:")
+    print(os.path.basename(repo_path))
+
+    print("\n1. General AI Chat")
+    print("2. Repository Analysis")
+    print("3. View Report History")
+    print("4. View Latest Report")
+    print("5. Exit")
+
+    choice = input("\nSelect Option: ").strip()
+
+    if choice == "1":
+
+        task = input("\nAsk Anything: ").strip()
+
+        if not task:
+            print("\nQuestion cannot be empty.")
+            continue
+
+        run_chat(task)
+
+    elif choice == "2":
+
+        task = input("\nEnter Analysis Task: ").strip()
+
+        if not task:
+            print("\nTask cannot be empty.")
+            continue
+
+        run_analysis(task)
+
+    elif choice == "3":
+
+        show_report_history()
+
+    elif choice == "4":
+
+        show_latest_report()
+
+    elif choice == "5":
+
+        print("\nExiting Smart Code Fixer...\n")
+        break
+
+    else:
+
+        print("\nInvalid option.")
