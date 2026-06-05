@@ -182,9 +182,9 @@ def continue_last_analysis():
         encoding="utf-8"
     ) as f:
 
-        report_content = f.read()
+        latest_report = f.read()
 
-    print(report_content)
+    print(latest_report)
 
     follow_up = input(
         "\nFollow-up Question: "
@@ -195,8 +195,49 @@ def continue_last_analysis():
         print("\nQuestion cannot be empty.")
         return
 
-    print("\nQuestion captured:")
-    print(follow_up)
+    prompt = f"""
+You are a senior software engineer continuing a previous repository analysis.
+
+Previous Analysis:
+
+{latest_report}
+
+Follow-up Question:
+
+{follow_up}
+
+Requirements:
+1. Continue the analysis.
+2. Use repository context.
+3. Mention relevant files if applicable.
+4. Do not repeat the full previous report.
+5. Answer the follow-up question directly.
+"""
+
+    print("\nRunning Gemini...\n")
+
+    try:
+
+        result = subprocess.run(
+            [gemini_path],
+            input=prompt,
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            timeout=600
+        )
+
+        print("===== RESPONSE =====\n")
+
+        if result.stdout.strip():
+            print(result.stdout)
+        else:
+            print("No response returned.")
+
+    except Exception as e:
+
+        print("\n===== EXCEPTION =====\n")
+        print(str(e))
 
 # ==========================================================
 # SAVE REPORT
