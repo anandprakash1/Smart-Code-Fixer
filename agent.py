@@ -152,6 +152,13 @@ def show_latest_chat_report():
         print(f.read())
 
 # ==========================================================
+# CONTINUE LAST ANALYSIS
+# ==========================================================
+def continue_last_analysis():
+
+    print("\nContinue Last Analysis feature coming in v1.1\n")
+
+# ==========================================================
 # SAVE REPORT
 # ==========================================================
 def save_report(
@@ -326,7 +333,8 @@ while True:
     print("4. View Latest Analysis Report")
     print("5. View Chat Report History")
     print("6. View Latest Chat Report")
-    print("7. Exit")
+    print("7. Continue Last Analysis")
+    print("8. Exit")
 
     choice = input("\nSelect Option: ").strip()
 
@@ -367,6 +375,10 @@ while True:
         show_latest_chat_report()
 
     elif choice == "7":
+
+        continue_last_analysis()
+
+    elif choice == "8":
 
         print("\nExiting Smart Code Fixer...\n")
         break
