@@ -43,25 +43,14 @@ print(f"Gemini Path: {gemini_path}")
 # ==========================================================
 REPORTS_DIR = "reports"
 
-ANALYSIS_REPORTS_DIR = os.path.join(
-    REPORTS_DIR,
-    "analysis"
-)
+ANALYSIS_REPORTS_DIR = os.path.join(REPORTS_DIR, "analysis")
 
-CHAT_REPORTS_DIR = os.path.join(
-    REPORTS_DIR,
-    "chat"
-)
+CHAT_REPORTS_DIR = os.path.join(REPORTS_DIR, "chat")
 
-os.makedirs(
-    ANALYSIS_REPORTS_DIR,
-    exist_ok=True
-)
+os.makedirs(ANALYSIS_REPORTS_DIR, exist_ok=True)
 
-os.makedirs(
-    CHAT_REPORTS_DIR,
-    exist_ok=True
-)
+os.makedirs(CHAT_REPORTS_DIR, exist_ok=True)
+
 
 # ==========================================================
 # REPORT HISTORY
@@ -69,9 +58,7 @@ os.makedirs(
 def show_report_history():
 
     reports = sorted(
-        [f for f in os.listdir(ANALYSIS_REPORTS_DIR)
-         if f.endswith(".md")],
-        reverse=True
+        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")], reverse=True
     )
 
     if not reports:
@@ -83,15 +70,14 @@ def show_report_history():
     for i, report in enumerate(reports, start=1):
         print(f"{i}. {report}")
 
+
 # ==========================================================
 # CHAT REPORT HISTORY
 # ==========================================================
 def show_chat_report_history():
 
     reports = sorted(
-        [f for f in os.listdir(CHAT_REPORTS_DIR)
-         if f.endswith(".md")],
-        reverse=True
+        [f for f in os.listdir(CHAT_REPORTS_DIR) if f.endswith(".md")], reverse=True
     )
 
     if not reports:
@@ -102,7 +88,7 @@ def show_chat_report_history():
 
     for i, report in enumerate(reports, start=1):
         print(f"{i}. {report}")
-    
+
 
 # ==========================================================
 # SHOW LATEST ANALYSIS REPORT
@@ -110,8 +96,7 @@ def show_chat_report_history():
 def show_latest_analysis_report():
 
     reports = sorted(
-        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")],
-        reverse=True
+        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")], reverse=True
     )
 
     if not reports:
@@ -132,24 +117,20 @@ def show_latest_analysis_report():
 def show_latest_chat_report():
 
     reports = sorted(
-        [f for f in os.listdir(CHAT_REPORTS_DIR)
-         if f.endswith(".md")],
-        reverse=True
+        [f for f in os.listdir(CHAT_REPORTS_DIR) if f.endswith(".md")], reverse=True
     )
 
     if not reports:
         print("\nNo chat reports found.")
         return
 
-    latest_file = os.path.join(
-        CHAT_REPORTS_DIR,
-        reports[0]
-    )
+    latest_file = os.path.join(CHAT_REPORTS_DIR, reports[0])
 
     print("\n===== LATEST CHAT REPORT =====\n")
 
     with open(latest_file, "r", encoding="utf-8") as f:
         print(f.read())
+
 
 # ==========================================================
 # CONTINUE LAST ANALYSIS
@@ -157,11 +138,7 @@ def show_latest_chat_report():
 def continue_last_analysis():
 
     reports = sorted(
-        [
-            f for f in os.listdir(ANALYSIS_REPORTS_DIR)
-            if f.endswith(".md")
-        ],
-        reverse=True
+        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")], reverse=True
     )
 
     if not reports:
@@ -169,16 +146,9 @@ def continue_last_analysis():
         print("\nNo analysis reports found.")
         return
 
-    latest_file = os.path.join(
-        ANALYSIS_REPORTS_DIR,
-        reports[0]
-    )
+    latest_file = os.path.join(ANALYSIS_REPORTS_DIR, reports[0])
 
-    with open(
-        latest_file,
-        "r",
-        encoding="utf-8"
-    ) as f:
+    with open(latest_file, "r", encoding="utf-8") as f:
 
         latest_report = f.read()
 
@@ -186,9 +156,7 @@ def continue_last_analysis():
 
     while True:
 
-        follow_up = input(
-            "\nFollow-up Question: "
-        ).strip()
+        follow_up = input("\nFollow-up Question: ").strip()
 
         if not follow_up:
 
@@ -212,6 +180,48 @@ Requirements:
 3. Mention relevant files if applicable.
 4. Do not repeat the full previous report.
 5. Answer the follow-up question directly.
+6. Do not make assumptions.
+7. Do not claim a change is safe unless repository evidence proves it.
+8. Clearly separate facts from assumptions.
+9. If evidence is insufficient, explicitly say verification is required.
+10. Do not invent files, classes, functions, APIs, configurations, or behavior.
+11. Mention confidence level when repository evidence is incomplete.
+12. Prefer citing specific files as evidence for conclusions.
+13. When recommending code changes, explain why the change is needed and what repository evidence supports the recommendation.
+14. Prefer the smallest change that satisfies the requirement.
+15. This is a legacy codebase. Consider existing behavior, integrations, backward compatibility, and client-specific customizations before recommending changes.
+16. Do not recommend removing or disabling functionality unless repository evidence shows all impacted flows.
+17. Identify potential side effects and risks before suggesting code changes.
+18. Consider shared code, hooks, filters, APIs, JavaScript dependencies, and configuration dependencies before recommending modifications.
+
+19. When proposing a code change, explicitly list:
+    - Files impacted
+    - Expected behavior change
+    - Potential risks
+    - Confidence level
+
+20. Before recommending a change, determine whether the affected code is:
+    - Core functionality
+    - Shared functionality
+    - Client-specific customization
+
+21. Explicitly identify which clients may be impacted by the proposed change.
+22. Do not assume a file is unused merely because references were not found. State that additional verification may be required.
+23. If repository evidence is incomplete, provide verification steps instead of conclusions.
+24. Preserve existing behavior unless the requirement explicitly requests behavioral change.
+25. For legacy code, prefer extension points (hooks, filters, configuration overrides, client-specific customizations) over modifying shared core behavior.
+26. Before proposing a code change, identify whether a configuration-only solution exists.
+27. If a proposed change affects shared code, explain why a client-specific customization is not sufficient.
+28. Re-verify important conclusions against repository files before making recommendations.
+29. Use previous analysis as context only, not as proof.
+30. When repository evidence conflicts with previous analysis, prefer repository evidence.
+31. Highlight any uncertainty, missing evidence, or assumptions that require manual verification.
+32. Prefer backward-compatible solutions whenever possible.
+33. Consider impact on all known client customizations, including MMU, RCA, CANADA, and any other client-specific configurations found in the repository.
+34. Before recommending deletion, removal, or disabling of functionality, identify all known references, dependencies, and integration points.
+35. If recommending a fix, prefer the least invasive approach that minimizes risk to existing functionality.
+36. If the follow-up question references "it", "this", "they", "them", or similar terms, use previous analysis context to resolve the reference, but verify conclusions against repository evidence whenever possible.
+37. Do not blindly trust previous analysis. Treat it as context and revalidate important claims when repository evidence is available.
 """
 
         print("\nRunning Gemini...\n")
@@ -224,20 +234,40 @@ Requirements:
                 cwd=repo_path,
                 capture_output=True,
                 text=True,
-                timeout=600
+                timeout=600,
             )
-
-            print("===== RESPONSE =====\n")
 
             if result.stdout.strip():
 
+                print("===== RESPONSE =====\n")
                 print(result.stdout)
 
-                save_report(
-                    follow_up,
-                    result.stdout,
-                    "analysis"
+            elif "QUOTA_EXHAUSTED" in result.stderr:
+
+                import re
+
+                print("\n===== ERROR =====\n")
+
+                match = re.search(
+                    r"quota will reset after ([^.]+)", result.stderr, re.IGNORECASE
                 )
+
+                if match:
+
+                    reset_time = match.group(1)
+
+                    print(
+                        f"Gemini quota exhausted.\n"
+                        f"Quota will reset after: {reset_time}"
+                    )
+
+                else:
+
+                    print("Gemini quota exhausted.\n" "Please try again later.")
+
+            if "QUOTA_EXHAUSTED" not in result.stderr:
+
+                save_report(follow_up, result.stdout, "analysis")
 
                 latest_report += f"""
 
@@ -250,11 +280,7 @@ FOLLOW-UP RESPONSE:
 {result.stdout}
 """
 
-            else:
-
-                print("No response returned.")
-
-            if result.stderr:
+            if result.stderr and "QUOTA_EXHAUSTED" not in result.stderr:
 
                 print("\n===== LOGS =====\n")
                 print(result.stderr)
@@ -264,41 +290,27 @@ FOLLOW-UP RESPONSE:
             print("\n===== EXCEPTION =====\n")
             print(str(e))
 
-        another = input(
-            "\nAnother follow-up? (Y/N): "
-        ).strip().lower()
+        another = input("\nAnother follow-up? (Y/N): ").strip().lower()
 
         if another != "y":
 
             break
 
+
 # ==========================================================
 # SAVE REPORT
 # ==========================================================
-def save_report(
-    task,
-    response,
-    report_type,
-    stderr_text=""
-):
+def save_report(task, response, report_type, stderr_text=""):
 
-    timestamp = datetime.now().strftime(
-        "%Y-%m-%d_%H-%M-%S"
-    )
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     if report_type == "chat":
 
-        report_file = os.path.join(
-            CHAT_REPORTS_DIR,
-            f"Chat_{timestamp}.md"
-        )
+        report_file = os.path.join(CHAT_REPORTS_DIR, f"Chat_{timestamp}.md")
 
     else:
 
-        report_file = os.path.join(
-            ANALYSIS_REPORTS_DIR,
-            f"Analysis_{timestamp}.md"
-        )
+        report_file = os.path.join(ANALYSIS_REPORTS_DIR, f"Analysis_{timestamp}.md")
 
     with open(report_file, "w", encoding="utf-8") as f:
 
@@ -316,6 +328,7 @@ def save_report(
             f.write(stderr_text)
 
     print(f"\nReport saved: {report_file}")
+
 
 # ==========================================================
 # GENERAL AI CHAT
@@ -341,28 +354,41 @@ User Question:
     try:
 
         result = subprocess.run(
-            [gemini_path],
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=600
+            [gemini_path], input=prompt, capture_output=True, text=True, timeout=600
         )
 
-        print("===== RESPONSE =====\n")
-
         if result.stdout.strip():
+            print("===== RESPONSE =====\n")
             print(result.stdout)
+
+        elif "QUOTA_EXHAUSTED" in result.stderr:
+
+            import re
+
+            print("\n===== ERROR =====\n")
+
+            match = re.search(
+                r"quota will reset after ([^.]+)", result.stderr, re.IGNORECASE
+            )
+
+            if match:
+
+                reset_time = match.group(1)
+
+                print(
+                    f"Gemini quota exhausted.\n" f"Quota will reset after: {reset_time}"
+                )
+
+            else:
+
+                print("Gemini quota exhausted.\n" "Please try again later.")
         else:
             print("No response returned.")
 
-        save_report(
-            task,
-            result.stdout,
-            "chat",
-            result.stderr
-        )
+        if "QUOTA_EXHAUSTED" not in result.stderr:
+            save_report(task, result.stdout, "chat", result.stderr)
 
-        if result.stderr:
+        if result.stderr and "QUOTA_EXHAUSTED" not in result.stderr:
 
             print("\n===== LOGS =====\n")
             print(result.stderr)
@@ -371,6 +397,7 @@ User Question:
 
         print("\n===== EXCEPTION =====\n")
         print(str(e))
+
 
 # ==========================================================
 # REPOSITORY ANALYSIS
@@ -390,6 +417,42 @@ Requirements:
 4. Mention classes and functions involved.
 5. Use repository evidence where possible.
 6. Do not make assumptions.
+7. Do not claim a change is safe unless repository evidence proves it.
+8. Clearly separate facts from assumptions.
+9. If evidence is insufficient, explicitly say verification is required.
+10. Do not invent files, classes, functions, APIs, configurations, or behavior.
+11. Mention confidence level when repository evidence is incomplete.
+12. Prefer citing specific files as evidence for conclusions.
+13. When recommending code changes, explain why the change is needed and what repository evidence supports the recommendation.
+14. Prefer the smallest change that satisfies the requirement.
+15. This is a legacy codebase. Consider existing behavior, integrations, backward compatibility, and client-specific customizations before recommending changes.
+16. Do not recommend removing or disabling functionality unless repository evidence shows all impacted flows.
+17. Identify potential side effects and risks before suggesting code changes.
+18. Consider shared code, hooks, filters, APIs, JavaScript dependencies, and configuration dependencies before recommending modifications.
+19. When proposing a code change, explicitly list:
+    - Files impacted
+    - Expected behavior change
+    - Potential risks
+    - Confidence level
+20. Before recommending a change, determine whether the affected code is:
+    - Core functionality
+    - Shared functionality
+    - Client-specific customization
+21. Explicitly identify which clients may be impacted by the proposed change.
+22. Do not assume a file is unused merely because references were not found. State that additional verification may be required.
+23. If repository evidence is incomplete, provide verification steps instead of conclusions.
+24. Preserve existing behavior unless the requirement explicitly requests behavioral change.
+25. For legacy code, prefer extension points (hooks, filters, configuration overrides, client-specific customizations) over modifying shared core behavior.
+26. Before proposing a code change, identify whether a configuration-only solution exists.
+27. If a proposed change affects shared code, explain why a client-specific customization is not sufficient.
+28. Re-verify important conclusions against repository files before making recommendations.
+29. Use previous analysis as context only, not as proof.
+30. When repository evidence conflicts with previous analysis, prefer repository evidence.
+31. Highlight any uncertainty, missing evidence, or assumptions that require manual verification.
+32. Prefer backward-compatible solutions whenever possible.
+33. Consider impact on all known client customizations, including MMU, RCA, CANADA, and any other client-specific configurations found in the repository.
+34. Before recommending deletion, removal, or disabling of functionality, identify all known references, dependencies, and integration points.
+35. If recommending a fix, prefer the least invasive approach that minimizes risk to existing functionality.
 """
 
     print("\nRunning Gemini...\n")
@@ -402,24 +465,52 @@ Requirements:
             cwd=repo_path,
             capture_output=True,
             text=True,
-            timeout=600
+            timeout=600,
         )
-
-        print("===== RESPONSE =====\n")
 
         if result.stdout.strip():
+
+            print("===== RESPONSE =====\n")
             print(result.stdout)
+
+        elif "QUOTA_EXHAUSTED" in result.stderr:
+
+            import re
+
+            print("\n===== ERROR =====\n")
+
+            match = re.search(
+                r"quota will reset after ([^.]+)",
+                result.stderr,
+                re.IGNORECASE,
+            )
+
+            if match:
+
+                reset_time = match.group(1)
+
+                print(
+                    f"Gemini quota exhausted.\n" f"Quota will reset after: {reset_time}"
+                )
+
+            else:
+
+                print("Gemini quota exhausted.\n" "Please try again later.")
+
         else:
+
             print("No response returned.")
 
-        save_report(
-            task,
-            result.stdout,
-            "analysis",
-            result.stderr
-        )
+        if "QUOTA_EXHAUSTED" not in result.stderr:
 
-        if result.stderr:
+            save_report(
+                task,
+                result.stdout,
+                "analysis",
+                result.stderr,
+            )
+
+        if result.stderr and "QUOTA_EXHAUSTED" not in result.stderr:
 
             print("\n===== LOGS =====\n")
             print(result.stderr)
@@ -428,6 +519,7 @@ Requirements:
 
         print("\n===== EXCEPTION =====\n")
         print(str(e))
+
 
 # ==========================================================
 # MAIN MENU
