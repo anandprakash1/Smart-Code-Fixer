@@ -47,89 +47,13 @@ ANALYSIS_REPORTS_DIR = os.path.join(REPORTS_DIR, "analysis")
 
 CHAT_REPORTS_DIR = os.path.join(REPORTS_DIR, "chat")
 
+TICKET_REPORTS_DIR = os.path.join(REPORTS_DIR, "tickets")
+
 os.makedirs(ANALYSIS_REPORTS_DIR, exist_ok=True)
 
 os.makedirs(CHAT_REPORTS_DIR, exist_ok=True)
 
-
-# ==========================================================
-# REPORT HISTORY
-# ==========================================================
-def show_report_history():
-
-    reports = sorted(
-        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")], reverse=True
-    )
-
-    if not reports:
-        print("\nNo reports found.")
-        return
-
-    print("\n===== REPORT HISTORY =====\n")
-
-    for i, report in enumerate(reports, start=1):
-        print(f"{i}. {report}")
-
-
-# ==========================================================
-# CHAT REPORT HISTORY
-# ==========================================================
-def show_chat_report_history():
-
-    reports = sorted(
-        [f for f in os.listdir(CHAT_REPORTS_DIR) if f.endswith(".md")], reverse=True
-    )
-
-    if not reports:
-        print("\nNo chat reports found.")
-        return
-
-    print("\n===== CHAT REPORT HISTORY =====\n")
-
-    for i, report in enumerate(reports, start=1):
-        print(f"{i}. {report}")
-
-
-# ==========================================================
-# SHOW LATEST ANALYSIS REPORT
-# ==========================================================
-def show_latest_analysis_report():
-
-    reports = sorted(
-        [f for f in os.listdir(ANALYSIS_REPORTS_DIR) if f.endswith(".md")], reverse=True
-    )
-
-    if not reports:
-        print("\nNo reports found.")
-        return
-
-    latest_file = os.path.join(ANALYSIS_REPORTS_DIR, reports[0])
-
-    print("\n===== LATEST REPORT =====\n")
-
-    with open(latest_file, "r", encoding="utf-8") as f:
-        print(f.read())
-
-
-# ==========================================================
-# SHOW LATEST CHAT REPORT
-# ==========================================================
-def show_latest_chat_report():
-
-    reports = sorted(
-        [f for f in os.listdir(CHAT_REPORTS_DIR) if f.endswith(".md")], reverse=True
-    )
-
-    if not reports:
-        print("\nNo chat reports found.")
-        return
-
-    latest_file = os.path.join(CHAT_REPORTS_DIR, reports[0])
-
-    print("\n===== LATEST CHAT REPORT =====\n")
-
-    with open(latest_file, "r", encoding="utf-8") as f:
-        print(f.read())
+os.makedirs(TICKET_REPORTS_DIR, exist_ok=True)
 
 
 # ==========================================================
@@ -300,7 +224,7 @@ FOLLOW-UP RESPONSE:
 # ==========================================================
 # SAVE REPORT
 # ==========================================================
-def save_report(task, response, report_type, stderr_text=""):
+def save_report(task, response, report_type):
 
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
@@ -321,11 +245,6 @@ def save_report(task, response, report_type, stderr_text=""):
 
         f.write("# Response\n\n")
         f.write(response)
-
-        if stderr_text:
-
-            f.write("\n\n# Logs\n\n")
-            f.write(stderr_text)
 
     print(f"\nReport saved: {report_file}")
 
@@ -386,7 +305,7 @@ User Question:
             print("No response returned.")
 
         if "QUOTA_EXHAUSTED" not in result.stderr:
-            save_report(task, result.stdout, "chat", result.stderr)
+            save_report(task, result.stdout, "chat")
 
         if result.stderr and "QUOTA_EXHAUSTED" not in result.stderr:
 
@@ -503,12 +422,7 @@ Requirements:
 
         if "QUOTA_EXHAUSTED" not in result.stderr:
 
-            save_report(
-                task,
-                result.stdout,
-                "analysis",
-                result.stderr,
-            )
+            save_report(task, result.stdout, "analysis")
 
         if result.stderr and "QUOTA_EXHAUSTED" not in result.stderr:
 
@@ -533,26 +447,18 @@ while True:
     print("\nRepository:")
     print(os.path.basename(repo_path))
 
-    print("\n1. General AI Chat")
+    print("\n1. Analyze Ticket")
     print("2. Repository Analysis")
-    print("3. View Analysis Report History")
-    print("4. View Latest Analysis Report")
-    print("5. View Chat Report History")
-    print("6. View Latest Chat Report")
-    print("7. Continue Last Analysis")
-    print("8. Exit")
+    print("3. Continue Analysis")
+    print("4. Chat")
+    print("5. Reports")
+    print("6. Exit")
 
     choice = input("\nSelect Option: ").strip()
 
     if choice == "1":
 
-        task = input("\nAsk Anything: ").strip()
-
-        if not task:
-            print("\nQuestion cannot be empty.")
-            continue
-
-        run_chat(task)
+        print("\nAnalyze Ticket - Coming Soon")
 
     elif choice == "2":
 
@@ -566,25 +472,23 @@ while True:
 
     elif choice == "3":
 
-        show_report_history()
+        continue_last_analysis()
 
     elif choice == "4":
 
-        show_latest_analysis_report()
+        task = input("\nAsk Anything: ").strip()
+
+        if not task:
+            print("\nQuestion cannot be empty.")
+            continue
+
+        run_chat(task)
 
     elif choice == "5":
 
-        show_chat_report_history()
+        print("\nReports - Coming Soon")
 
     elif choice == "6":
-
-        show_latest_chat_report()
-
-    elif choice == "7":
-
-        continue_last_analysis()
-
-    elif choice == "8":
 
         print("\nExiting Smart Code Fixer...\n")
         break
