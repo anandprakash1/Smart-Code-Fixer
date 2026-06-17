@@ -49,11 +49,15 @@ CHAT_REPORTS_DIR = os.path.join(REPORTS_DIR, "chat")
 
 TICKET_REPORTS_DIR = os.path.join(REPORTS_DIR, "tickets")
 
+TICKETS_DIR = "tickets"
+
 os.makedirs(ANALYSIS_REPORTS_DIR, exist_ok=True)
 
 os.makedirs(CHAT_REPORTS_DIR, exist_ok=True)
 
 os.makedirs(TICKET_REPORTS_DIR, exist_ok=True)
+
+os.makedirs(TICKETS_DIR, exist_ok=True)
 
 
 # ==========================================================
@@ -436,6 +440,128 @@ Requirements:
 
 
 # ==========================================================
+# ANALYZE TICKET
+# ==========================================================
+def analyze_ticket():
+
+    files = sorted([f for f in os.listdir(TICKETS_DIR) if f.endswith(".txt")])
+
+    if not files:
+
+        print("\nNo ticket files found in tickets folder.")
+        return
+
+    print("\nAvailable Tickets:\n")
+
+    for index, file in enumerate(files, start=1):
+
+        print(f"{index}. {file}")
+
+    choice = input("\nSelect Ticket: ").strip()
+
+    try:
+
+        ticket_file = files[int(choice) - 1]
+
+    except:
+
+        print("\nInvalid selection.")
+        return
+
+    ticket_path = os.path.join(TICKETS_DIR, ticket_file)
+
+    with open(ticket_path, "r", encoding="utf-8") as f:
+
+        ticket_content = f.read()
+
+    print("\n===================================")
+    print(" Ticket Loaded Successfully")
+    print("===================================")
+
+    print(f"\nFile: {ticket_file}")
+
+    print("\nPreview:\n")
+
+    print(ticket_content[:1000])
+
+    print("\n\nGenerating Ticket Analysis...\n")
+
+    prompt = f"""
+You are a senior software engineer.
+
+Analyze this Azure DevOps ticket.
+
+Ticket:
+{ticket_content}
+
+Generate only:
+
+1. Issue Summary
+2. Functional Area
+3. Repository Search Keywords
+4. Investigation Plan
+
+Keep response under 500 words.
+
+Requirements:
+- Be concise but detailed.
+- Focus on repository investigation readiness.
+- Identify probable modules/files that may be involved.
+- Generate useful repository search keywords.
+- Separate facts from assumptions.
+"""
+
+    try:
+
+        result = subprocess.run(
+            [gemini_path],
+            input=prompt,
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
+
+        if result.stdout.strip():
+
+            print("===== TICKET ANALYSIS =====\n")
+            print(result.stdout)
+
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+            report_file = os.path.join(
+                TICKET_REPORTS_DIR,
+                f"Ticket_{ticket_file.replace('.txt','')}_{timestamp}.md",
+            )
+
+            with open(report_file, "w", encoding="utf-8") as f:
+
+                f.write("# Ticket\n\n")
+                f.write(ticket_content)
+
+                f.write("\n\n---\n\n")
+
+                f.write("# Analysis\n\n")
+                f.write(result.stdout)
+
+            print(f"\nTicket report saved: {report_file}")
+
+        else:
+
+            print("\nNo response returned.")
+
+        if result.stderr:
+
+            print("\n===== LOGS =====\n")
+            print(result.stderr)
+
+    except Exception as e:
+
+        print("\n===== EXCEPTION =====\n")
+        print(str(e))
+
+
+# ==========================================================
 # MAIN MENU
 # ==========================================================
 while True:
@@ -458,7 +584,7 @@ while True:
 
     if choice == "1":
 
-        print("\nAnalyze Ticket - Coming Soon")
+        analyze_ticket()
 
     elif choice == "2":
 
