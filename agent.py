@@ -2,12 +2,22 @@ import subprocess
 import json
 import os
 import shutil
+import sys
 from datetime import datetime
 
 # ==========================================================
 # TRUST GEMINI WORKSPACE
 # ==========================================================
 os.environ["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
+
+# ==========================================================
+# UTF-8 CONSOLE SUPPORT
+# ==========================================================
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
 # ==========================================================
 # LOAD CONFIG
@@ -150,6 +160,12 @@ Requirements:
 35. If recommending a fix, prefer the least invasive approach that minimizes risk to existing functionality.
 36. If the follow-up question references "it", "this", "they", "them", or similar terms, use previous analysis context to resolve the reference, but verify conclusions against repository evidence whenever possible.
 37. Do not blindly trust previous analysis. Treat it as context and revalidate important claims when repository evidence is available.
+38. Distinguish between a client ID reference and an implemented client-specific customization. A client identifier appearing in a constants/lookup file alone must not be treated as an active client customization.
+39. Only classify a client as having active customization when repository evidence shows a related implementation such as a client-specific configuration directory, template, JavaScript/CSS customization, configuration file, or executable client-specific logic.
+40. If a client ID is found only as a reference and no corresponding customization is found, explicitly state that it is a reference-only client ID and do not include it in the impacted client customization list.
+41. Before listing impacted clients, cross-check each client against the repository for actual client-specific configuration and customization files.
+42. Do not infer that a client is supported, customized, or impacted solely because its ID appears in a client constants/lookup registry.
+43. When the task specifically asks about an "override" mechanism, distinguish files that merely contain an unrelated "Client ID" concept from files that participate in the requested override mechanism. Include unrelated Client ID systems only as a brief clarification when necessary, not as primary override-related files.
 """
 
         print("\nRunning Gemini...\n")
@@ -162,6 +178,8 @@ Requirements:
                 cwd=repo_path,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=600,
             )
 
@@ -277,7 +295,13 @@ User Question:
     try:
 
         result = subprocess.run(
-            [gemini_path], input=prompt, capture_output=True, text=True, timeout=600
+            [gemini_path],
+            input=prompt,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=600,
         )
 
         if result.stdout.strip():
@@ -376,6 +400,35 @@ Requirements:
 33. Consider impact on all known client customizations, including MMU, RCA, CANADA, and any other client-specific configurations found in the repository.
 34. Before recommending deletion, removal, or disabling of functionality, identify all known references, dependencies, and integration points.
 35. If recommending a fix, prefer the least invasive approach that minimizes risk to existing functionality.
+36. Distinguish between a client ID reference and an implemented client-specific customization. A client identifier appearing in a constants/lookup file alone must not be treated as an active client customization.
+37. Only classify a client as having active customization when repository evidence shows a related implementation such as a client-specific configuration directory, template, JavaScript/CSS customization, configuration file, or executable client-specific logic.
+38. If a client ID is found only as a reference and no corresponding customization is found, explicitly state that it is a reference-only client ID and do not include it in the impacted client customization list.
+39. Before listing impacted clients, cross-check each client against the repository for actual client-specific configuration and customization files.
+40. Do not infer that a client is supported, customized, or impacted solely because its ID appears in a client constants/lookup registry.
+41. When the task specifically asks about an "override" mechanism, distinguish files that merely contain an unrelated "Client ID" concept from files that participate in the requested override mechanism. Include unrelated Client ID systems only as a brief clarification when necessary, not as primary override-related files.
+
+42. When describing LoadScripts.php behavior, distinguish clearly between:
+    - fresh API request when getApiOptionsLoadscripts is missing/expired
+    - cached transient path when getApiOptionsLoadscripts exists
+    Do not say the option is updated "on every page load" unless the exact source code proves that the update occurs independently of the transient path.
+
+43. For the proposed Client ID Override fix, first determine whether modifying only
+    customization/Utils/LoadScripts.php is sufficient.
+    Do not recommend modifying customization/custom-config.php unless repository evidence proves that it is required for the fix.
+
+44. Do not introduce, assume, or recommend new Canada fallback/source-of-truth logic such as
+    _crb_is_canadian_school or _canada_feature unless the current repository code explicitly proves
+    that the option is the authoritative source for the exact execution path being analyzed.
+
+45. Keep unrelated Client ID concepts out of the main findings.
+    Mention OpenID/SSO, OAuth, vendor libraries, or other Client IDs only when necessary to explain
+    why they are unrelated to the requested U4SM Tenant Client ID Override mechanism.
+
+46. The final recommendation must explicitly state one of:
+    - "ONLY LoadScripts.php change required"
+    - "LoadScripts.php + custom-config.php change required"
+    - "More repository/runtime verification required"
+    and provide the exact repository evidence supporting that decision.
 """
 
     print("\nRunning Gemini...\n")
@@ -388,6 +441,8 @@ Requirements:
             cwd=repo_path,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=600,
         )
 
@@ -519,6 +574,8 @@ Requirements:
             cwd=repo_path,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=600,
         )
 
@@ -544,7 +601,134 @@ Requirements:
                 f.write("# Analysis\n\n")
                 f.write(result.stdout)
 
-            print(f"\nTicket report saved: {report_file}")
+            # ==========================================
+            # SAVE LATEST TICKET CONTEXT
+            # ==========================================
+
+            latest_context_file = os.path.join(
+                TICKET_REPORTS_DIR, "latest_ticket_context.md"
+            )
+
+            with open(latest_context_file, "w", encoding="utf-8") as f:
+
+                f.write("# Ticket\n\n")
+                f.write(ticket_content)
+
+                f.write("\n\n---\n\n")
+
+                f.write("# Analysis\n\n")
+                f.write(result.stdout)
+
+                print(f"\nTicket report saved: {report_file}")
+                print(f"Latest context saved: {latest_context_file}")
+
+        else:
+
+            print("\nNo response returned.")
+
+        if result.stderr:
+
+            print("\n===== LOGS =====\n")
+            print(result.stderr)
+
+    except Exception as e:
+
+        print("\n===== EXCEPTION =====\n")
+        print(str(e))
+
+
+# ==========================================================
+# CONTINUE TICKET INVESTIGATION
+# ==========================================================
+def continue_ticket_investigation():
+
+    reports = sorted(
+        [f for f in os.listdir(TICKET_REPORTS_DIR) if f.endswith(".md")],
+        reverse=True,
+    )
+
+    if not reports:
+
+        print("\nNo ticket investigation reports found.")
+        return
+
+    latest_file = os.path.join(TICKET_REPORTS_DIR, reports[0])
+
+    with open(latest_file, "r", encoding="utf-8") as f:
+
+        latest_report = f.read()
+
+    print(f"\nLoaded: {reports[0]}")
+
+    follow_up = input("\nInvestigation Question: ").strip()
+
+    if not follow_up:
+
+        print("\nQuestion cannot be empty.")
+        return
+
+    prompt = f"""
+You are a senior software engineer continuing a ticket investigation.
+
+Previous Investigation:
+
+{latest_report}
+
+New Investigation Request:
+
+{follow_up}
+
+Requirements:
+
+1. Continue investigation from previous findings.
+2. Use repository evidence.
+3. Do not repeat previous report.
+4. Identify likely files.
+5. Explain execution flow.
+6. Suggest repository search areas.
+7. Clearly separate facts from assumptions.
+8. Mention confidence level.
+9. Do not invent files or behavior.
+10. Focus on root cause analysis.
+"""
+
+    print("\nRunning Gemini...\n")
+
+    try:
+
+        result = subprocess.run(
+            [gemini_path],
+            input=prompt,
+            cwd=repo_path,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            text=True,
+            timeout=600,
+        )
+
+        if result.stdout.strip():
+
+            print("===== INVESTIGATION =====\n")
+            print(result.stdout)
+
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+            with open(latest_file, "a", encoding="utf-8") as f:
+
+                f.write("\n\n")
+                f.write("=" * 80)
+                f.write("\n\n")
+
+                f.write("INVESTIGATION QUESTION:\n")
+                f.write(follow_up)
+
+                f.write("\n\n")
+
+                f.write("INVESTIGATION RESPONSE:\n")
+                f.write(result.stdout)
+
+            print("\nInvestigation appended to ticket report.")
 
         else:
 
@@ -573,12 +757,13 @@ while True:
     print("\nRepository:")
     print(os.path.basename(repo_path))
 
-    print("\n1. Analyze Ticket")
+    print("1. Analyze Ticket")
     print("2. Repository Analysis")
     print("3. Continue Analysis")
-    print("4. Chat")
-    print("5. Reports")
-    print("6. Exit")
+    print("4. Continue Ticket Investigation")
+    print("5. Chat")
+    print("6. Reports")
+    print("7. Exit")
 
     choice = input("\nSelect Option: ").strip()
 
@@ -588,7 +773,31 @@ while True:
 
     elif choice == "2":
 
-        task = input("\nEnter Analysis Task: ").strip()
+        print("\nEnter Analysis Task.")
+        print("You can paste/type multiple lines.")
+        print("Blank lines are allowed inside the prompt.")
+        print("Press Enter twice on the final empty line when finished.\n")
+
+        lines = []
+        blank_lines = 0
+
+        while True:
+
+            line = input()
+
+            if line == "":
+                blank_lines += 1
+
+                if blank_lines >= 2:
+                    break
+
+                lines.append("")
+                continue
+
+            blank_lines = 0
+            lines.append(line)
+
+        task = "\n".join(lines).strip()
 
         if not task:
             print("\nTask cannot be empty.")
@@ -602,6 +811,10 @@ while True:
 
     elif choice == "4":
 
+        continue_ticket_investigation()
+
+    elif choice == "5":
+
         task = input("\nAsk Anything: ").strip()
 
         if not task:
@@ -610,15 +823,11 @@ while True:
 
         run_chat(task)
 
-    elif choice == "5":
+    elif choice == "6":
 
         print("\nReports - Coming Soon")
 
-    elif choice == "6":
+    elif choice == "7":
 
         print("\nExiting Smart Code Fixer...\n")
         break
-
-    else:
-
-        print("\nInvalid option.")
